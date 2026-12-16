@@ -59,8 +59,8 @@ function indentXml(element, depth = 0) {
 }
 
 // Unwraps <record> from <nsResponse>, keeps only its recordType and id attributes, removes
-// session-specific field elements and optionally indents the result.
-function extractRecordXml(xmlText, { beautify }) {
+// session-specific and excluded field elements and optionally indents the result.
+function extractRecordXml(xmlText, { beautify, excludedFields, excludedFieldIdParts }) {
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
   const record = doc.querySelector('nsResponse > record');
   if (!record) {
@@ -72,7 +72,12 @@ function extractRecordXml(xmlText, { beautify }) {
     }
   }
   for (const field of [...record.children]) {
-    if (RECORD_FIELDS_TO_REMOVE.includes(field.tagName)) {
+    if (RECORD_FIELDS_TO_REMOVE.includes(field.tagName) || excludedFields.includes(field.tagName)) {
+      removeWithLeadingWhitespace(field);
+    }
+  }
+  for (const field of [...record.querySelectorAll('*')]) {
+    if (excludedFieldIdParts.some((part) => field.tagName.includes(part))) {
       removeWithLeadingWhitespace(field);
     }
   }

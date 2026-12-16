@@ -4,12 +4,24 @@
     <meta charset="utf-8">
     <style>
       body { font: 13px system-ui, sans-serif; margin: 12px; }
+      .field-list { display: block; margin-top: 16px; }
+      textarea {
+        display: block; width: 280px; margin-top: 4px; font: 12px ui-monospace, monospace;
+      }
     </style>
   </head>
   <body>
     <label>
       <input type="checkbox" id="beautify">
       Beautify XML (indent with 4 spaces)
+    </label>
+    <label class="field-list">
+      Excluded fields (exact field ID on the record, one per line)
+      <textarea id="excludedFields" rows="14" spellcheck="false"></textarea>
+    </label>
+    <label class="field-list">
+      Exclude fields whose ID contains (anywhere in the record, one per line)
+      <textarea id="excludedFieldIdParts" rows="4" spellcheck="false"></textarea>
     </label>
     <script src="settings.js"></script>
     <script src="options.js"></script>
