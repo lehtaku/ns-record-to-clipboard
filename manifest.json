@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "NetSuite Record to XML",
+  "version": "0.1.0",
+  "description": "Copies the XML of the open NetSuite record (the page with xml=T) to the clipboard.",
+  "permissions": ["activeTab", "scripting", "clipboardWrite", "storage"],
+  "action": {
+    "default_title": "Copy record XML",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  }
+}
