@@ -43,7 +43,7 @@ async function fetchRecordXml(tabId, xmlUrl) {
     throw new Error(`Request failed with HTTP ${result.status}.`);
   }
   if (!result.text.trimStart().startsWith('<?xml')) {
-    throw new Error('Response is not XML. Is this a record page?');
+    throw new Error('Response is not XML.\n\nIs this a record page?');
   }
 
   return result.text;
