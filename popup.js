@@ -23,7 +23,7 @@ async function fetchInPage(xmlUrl) {
 
 const RECORD_ATTRIBUTES_TO_KEEP = ['recordType', 'id'];
 const RECORD_FIELDS_TO_REMOVE = ['_csrf', '_eml_nkey_'];
-const XML_INDENT = '    ';
+const INDENT = '    ';
 
 function removeWithLeadingWhitespace(element) {
   const previous = element.previousSibling;
@@ -50,17 +50,17 @@ function indentXml(element, depth = 0) {
       child.remove();
       continue;
     }
-    element.insertBefore(doc.createTextNode(`\n${XML_INDENT.repeat(depth + 1)}`), child);
+    element.insertBefore(doc.createTextNode(`\n${INDENT.repeat(depth + 1)}`), child);
     if (child.nodeType === Node.ELEMENT_NODE) {
       indentXml(child, depth + 1);
     }
   }
-  element.appendChild(doc.createTextNode(`\n${XML_INDENT.repeat(depth)}`));
+  element.appendChild(doc.createTextNode(`\n${INDENT.repeat(depth)}`));
 }
 
-// Unwraps <record> from <nsResponse>, keeps only its recordType and id attributes, removes
-// session-specific and excluded field elements and optionally indents the result.
-function extractRecordXml(xmlText, { beautify, excludedFields, excludedFieldIdParts }) {
+// Unwraps <record> from <nsResponse>, keeps only its recordType and id attributes and removes
+// session-specific and excluded field elements.
+function extractRecord(xmlText, { excludedFields, excludedFieldIdParts }) {
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
   const record = doc.querySelector('nsResponse > record');
   if (!record) {
@@ -81,13 +81,46 @@ function extractRecordXml(xmlText, { beautify, excludedFields, excludedFieldIdPa
       removeWithLeadingWhitespace(field);
     }
   }
+  return record;
+}
+
+function toXml(record, beautify) {
   if (beautify) {
     indentXml(record);
   }
   return new XMLSerializer().serializeToString(record);
 }
 
-async function copyRecordXml() {
+// Maps each line element of a <machine> sublist to an object of its field values.
+function sublistToLines(machine) {
+  return [...machine.children].map((line) => Object.fromEntries(
+    [...line.children].map((field) => [field.tagName, field.textContent]),
+  ));
+}
+
+// Field values are kept as the strings NetSuite returns; sublists are keyed by their name.
+function toJson(record, beautify) {
+  const fields = {};
+  const sublists = {};
+  for (const element of record.children) {
+    if (element.tagName === 'machine') {
+      sublists[element.getAttribute('name')] = sublistToLines(element);
+    } else {
+      fields[element.tagName] = element.textContent;
+    }
+  }
+  const json = {
+    recordType: record.getAttribute('recordType'),
+    id: record.getAttribute('id'),
+    fields,
+    sublists,
+  };
+  return JSON.stringify(json, null, beautify ? INDENT : undefined);
+}
+
+const FORMATTERS = { xml: toXml, json: toJson };
+
+async function copyRecord() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const xmlUrl = toXmlUrl(tab.url);
 
@@ -105,9 +138,11 @@ async function copyRecordXml() {
   }
 
   const settings = await chrome.storage.sync.get(DEFAULT_SETTINGS);
-  const recordXml = extractRecordXml(result.text, settings);
-  await navigator.clipboard.writeText(recordXml);
-  showStatus(`Copied ${(recordXml.length / 1024).toFixed(1)} KB of XML to the clipboard.`);
+  const record = extractRecord(result.text, settings);
+  const output = FORMATTERS[settings.format](record, settings.beautify);
+  await navigator.clipboard.writeText(output);
+  const size = (output.length / 1024).toFixed(1);
+  showStatus(`Copied ${size} KB of ${settings.format.toUpperCase()} to the clipboard.`);
 }
 
-copyRecordXml().catch((error) => showStatus(error.message, true));
+copyRecord().catch((error) => showStatus(error.message, true));

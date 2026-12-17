@@ -1,4 +1,5 @@
 const DEFAULT_SETTINGS = {
+  format: 'xml',
   beautify: true,
   excludedFields: [
     'baserecordtype', 'entryformquerystring', 'id', 'linenumber', 'nameorig', 'nldept', 'nlloc',
